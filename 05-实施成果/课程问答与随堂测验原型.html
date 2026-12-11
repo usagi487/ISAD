@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>课程问答与随堂测验 - 本地交互原型</title>
+  <style>
+    :root { color-scheme: light; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #172033; background: #f3f6fb; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    header { background: #173a68; color: #fff; padding: 1.25rem max(1rem, calc((100% - 1040px) / 2)); }
+    header h1 { margin: 0 0 .35rem; font-size: clamp(1.25rem, 3vw, 1.8rem); }
+    header p { margin: 0; color: #dce8f8; }
+    main { max-width: 1040px; margin: 1rem auto; padding: 0 1rem 2rem; }
+    .notice { border-left: 4px solid #d88a00; background: #fff7e6; padding: .8rem 1rem; margin-bottom: 1rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: 1rem; align-items: start; }
+    section { background: #fff; border: 1px solid #d9e1ec; border-radius: .65rem; padding: 1rem; box-shadow: 0 2px 8px #1834560b; }
+    h2 { margin: 0 0 .8rem; font-size: 1.2rem; }
+    h3 { margin: .2rem 0 .6rem; font-size: 1rem; }
+    label { display: block; font-weight: 600; margin: .7rem 0 .35rem; }
+    textarea, input[type="text"] { width: 100%; border: 1px solid #9aabc0; border-radius: .4rem; padding: .65rem; font: inherit; }
+    textarea { min-height: 5.2rem; resize: vertical; }
+    button { border: 0; border-radius: .4rem; background: #1d5ca6; color: #fff; padding: .6rem .9rem; font: inherit; cursor: pointer; }
+    button:hover { background: #174b88; }
+    button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid #f0ad35; outline-offset: 2px; }
+    .secondary { background: #e7edf5; color: #203047; }
+    .actions { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .65rem; }
+    .muted { color: #5b6878; font-size: .9rem; }
+    .card { border-top: 1px solid #e1e7ef; padding: .8rem 0; overflow-wrap: anywhere; }
+    .reply { margin: .55rem 0 0 .8rem; border-left: 3px solid #80a8d7; padding: .35rem .65rem; background: #f5f8fc; }
+    .reply-form { margin: .5rem 0 0 .8rem; }
+    .options { list-style: none; padding: 0; margin: .7rem 0; }
+    .options li { margin: .55rem 0; }
+    .options label { display: flex; gap: .55rem; align-items: start; font-weight: 400; margin: 0; }
+    .status { min-height: 1.5rem; margin: .55rem 0 0; }
+    .result-row { display: grid; grid-template-columns: minmax(70px, 1fr) 2fr auto; gap: .5rem; align-items: center; margin: .5rem 0; }
+    progress { width: 100%; height: 1rem; }
+    footer { max-width: 1040px; margin: 0 auto; padding: 0 1rem 1.5rem; color: #526174; font-size: .85rem; }
+    @media (max-width: 480px) { header { padding: 1rem; } .result-row { grid-template-columns: 1fr auto; } .result-row progress { grid-column: 1 / -1; grid-row: 2; } }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>课程问答与随堂测验</h1>
+    <p>Week 15 前端交互原型</p>
+  </header>
+  <main>
+    <p class="notice"><strong>本地演示原型：</strong>不连接后端、不验证身份、不保存数据；问题、回复和答题统计仅存在当前页面内存中，刷新即清空。请勿输入真实学生信息或用于真实课堂。</p>
+    <div class="grid">
+      <section aria-labelledby="qa-title">
+        <h2 id="qa-title">课程问题（演示）</h2>
+        <p class="muted">模拟学生提交问题及教师回复；不代表真实课堂传输。</p>
+        <form id="question-form">
+          <label for="question-text">输入课程问题</label>
+          <textarea id="question-text" maxlength="500" required placeholder="请输入问题（最多 500 字）"></textarea>
+          <div class="actions"><button type="submit">提交问题</button></div>
+        </form>
+        <p id="question-status" class="status" role="status" aria-live="polite"></p>
+        <div id="question-list" aria-label="问题和回复列表"></div>
+      </section>
+      <section aria-labelledby="quiz-title">
+        <h2 id="quiz-title">随堂测验（演示）</h2>
+        <p>需求追踪矩阵主要用于：</p>
+        <form id="quiz-form">
+          <fieldset>
+            <legend class="muted">请选择一个答案</legend>
+            <ul class="options">
+              <li><label><input type="radio" name="choice" value="a"> 管理需求与设计、实现、测试之间的对应关系</label></li>
+              <li><label><input type="radio" name="choice" value="b"> 替代所有用户验收活动</label></li>
+              <li><label><input type="radio" name="choice" value="c"> 自动部署生产环境</label></li>
+            </ul>
+          </fieldset>
+          <button type="submit">提交答案（演示）</button>
+        </form>
+        <p id="quiz-status" class="status" role="status" aria-live="polite"></p>
+        <p id="quiz-total" class="muted">当前演示答卷：0</p>
+      </section>
+      <section aria-labelledby="summary-title">
+        <h2 id="summary-title">教师答题汇总（演示数据）</h2>
+        <p class="muted">汇总本页面演示提交；不是云端统计或真实学生数据。</p>
+        <div id="quiz-summary" aria-live="polite"></div>
+      </section>
+    </div>
+    <div class="actions"><button id="reset-demo" class="secondary" type="button">清空本页演示数据</button></div>
+  </main>
+  <footer>待实现：服务端身份与课堂校验、持久化、幂等提交、权限隔离、真实统计、去标识化归档。当前页面不包含考勤、弹幕或学情看板。</footer>
+  <script>
+    "use strict";
+    (function () {
+      var questions = [];
+      var counts = { a: 0, b: 0, c: 0 };
+      var labels = {
+        a: "管理需求与设计、实现、测试之间的对应关系",
+        b: "替代所有用户验收活动",
+        c: "自动部署生产环境"
+      };
+      var questionForm = document.getElementById("question-form");
+      var questionText = document.getElementById("question-text");
+      var questionList = document.getElementById("question-list");
+      var questionStatus = document.getElementById("question-status");
+      var quizForm = document.getElementById("quiz-form");
+      var quizStatus = document.getElementById("quiz-status");
+      var summary = document.getElementById("quiz-summary");
+      var totalNode = document.getElementById("quiz-total");
+
+      function appendText(parent, tag, text, className) {
+        var node = document.createElement(tag);
+        node.textContent = text;
+        if (className) node.className = className;
+        parent.appendChild(node);
+        return node;
+      }
+
+      function renderQuestions() {
+        questionList.textContent = "";
+        questions.forEach(function (item, index) {
+          var card = document.createElement("article");
+          card.className = "card";
+          appendText(card, "h3", "问题 " + (index + 1));
+          appendText(card, "p", item.body);
+          item.replies.forEach(function (reply) {
+            appendText(card, "p", "教师回复（演示）：" + reply, "reply");
+          });
+          var form = document.createElement("form");
+          form.className = "reply-form";
+          var input = document.createElement("input");
+          input.type = "text";
+          input.maxLength = 500;
+          input.required = true;
+          input.setAttribute("aria-label", "为问题 " + (index + 1) + " 添加教师回复");
+          input.placeholder = "教师回复（演示）";
+          var button = document.createElement("button");
+          button.type = "submit";
+          button.textContent = "添加回复";
+          form.appendChild(input);
+          form.appendChild(button);
+          form.addEventListener("submit", function (event) {
+            event.preventDefault();
+            var value = input.value.trim();
+            if (!value) return;
+            item.replies.push(value);
+            renderQuestions();
+            questionStatus.textContent = "教师回复已添加到本页演示内存。";
+          });
+          card.appendChild(form);
+          questionList.appendChild(card);
+        });
+      }
+
+      function renderSummary() {
+        summary.textContent = "";
+        var total = counts.a + counts.b + counts.c;
+        Object.keys(labels).forEach(function (key) {
+          var row = document.createElement("div");
+          row.className = "result-row";
+          var count = counts[key];
+          var percent = total ? Math.round(count / total * 100) : 0;
+          appendText(row, "span", labels[key]);
+          var bar = document.createElement("progress");
+          bar.max = total || 1;
+          bar.value = count;
+          bar.setAttribute("aria-label", labels[key] + "：" + percent + "%");
+          row.appendChild(bar);
+          appendText(row, "strong", count + "（" + percent + "%）");
+          summary.appendChild(row);
+        });
+        totalNode.textContent = "当前演示答卷：" + total;
+      }
+
+      questionForm.addEventListener("submit", function (event) {
+        event.preventDefault();
+        var body = questionText.value.trim();
+        if (!body) {
+          questionStatus.textContent = "请先输入问题。";
+          return;
+        }
+        if (body.length > 500) {
+          questionStatus.textContent = "问题不能超过 500 字。";
+          return;
+        }
+        questions.push({ body: body, replies: [] });
+        questionText.value = "";
+        questionStatus.textContent = "问题已添加到本页演示内存，不代表服务端已收到。";
+        renderQuestions();
+      });
+
+      quizForm.addEventListener("submit", function (event) {
+        event.preventDefault();
+        var selected = quizForm.querySelector('input[name="choice"]:checked');
+        if (!selected) {
+          quizStatus.textContent = "请选择一个答案后再提交。";
+          return;
+        }
+        counts[selected.value] += 1;
+        quizStatus.textContent = "答案已计入本页演示汇总（未发送至服务器）。";
+        renderSummary();
+      });
+
+      document.getElementById("reset-demo").addEventListener("click", function () {
+        questions = [];
+        counts = { a: 0, b: 0, c: 0 };
+        questionText.value = "";
+        quizForm.reset();
+        questionStatus.textContent = "演示数据已清空。";
+        quizStatus.textContent = "";
+        renderQuestions();
+        renderSummary();
+      });
+
+      renderQuestions();
+      renderSummary();
+    }());
+  </script>
+</body>
+</html>
