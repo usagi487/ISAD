@@ -3,213 +3,562 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>课程问答与随堂测验 - 本地交互原型</title>
+  <meta name="theme-color" content="#f5f7fb">
+  <title>课程问答与随堂测验 | ISAD</title>
   <style>
-    :root { color-scheme: light; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #172033; background: #f3f6fb; }
+    :root {
+      color-scheme: light;
+      --ink: #1b2538;
+      --muted: #758096;
+      --line: #e6eaf1;
+      --paper: #fff;
+      --canvas: #f5f7fb;
+      --navy: #18375f;
+      --blue: #3269db;
+      --blue-dark: #2456bd;
+      --blue-soft: #edf3ff;
+      --green: #1b8b68;
+      --green-soft: #e9f7f1;
+      --amber: #a56a11;
+      --amber-soft: #fff6e6;
+      --red: #b94a48;
+      --shadow: 0 8px 26px rgba(30, 48, 77, .055);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      color: var(--ink);
+      background: var(--canvas);
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+    }
     * { box-sizing: border-box; }
-    body { margin: 0; }
-    header { background: #173a68; color: #fff; padding: 1.25rem max(1rem, calc((100% - 1040px) / 2)); }
-    header h1 { margin: 0 0 .35rem; font-size: clamp(1.25rem, 3vw, 1.8rem); }
-    header p { margin: 0; color: #dce8f8; }
-    main { max-width: 1040px; margin: 1rem auto; padding: 0 1rem 2rem; }
-    .notice { border-left: 4px solid #d88a00; background: #fff7e6; padding: .8rem 1rem; margin-bottom: 1rem; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: 1rem; align-items: start; }
-    section { background: #fff; border: 1px solid #d9e1ec; border-radius: .65rem; padding: 1rem; box-shadow: 0 2px 8px #1834560b; }
-    h2 { margin: 0 0 .8rem; font-size: 1.2rem; }
-    h3 { margin: .2rem 0 .6rem; font-size: 1rem; }
-    label { display: block; font-weight: 600; margin: .7rem 0 .35rem; }
-    textarea, input[type="text"] { width: 100%; border: 1px solid #9aabc0; border-radius: .4rem; padding: .65rem; font: inherit; }
-    textarea { min-height: 5.2rem; resize: vertical; }
-    button { border: 0; border-radius: .4rem; background: #1d5ca6; color: #fff; padding: .6rem .9rem; font: inherit; cursor: pointer; }
-    button:hover { background: #174b88; }
-    button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid #f0ad35; outline-offset: 2px; }
-    .secondary { background: #e7edf5; color: #203047; }
-    .actions { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .65rem; }
-    .muted { color: #5b6878; font-size: .9rem; }
-    .card { border-top: 1px solid #e1e7ef; padding: .8rem 0; overflow-wrap: anywhere; }
-    .reply { margin: .55rem 0 0 .8rem; border-left: 3px solid #80a8d7; padding: .35rem .65rem; background: #f5f8fc; }
-    .reply-form { margin: .5rem 0 0 .8rem; }
-    .options { list-style: none; padding: 0; margin: .7rem 0; }
-    .options li { margin: .55rem 0; }
-    .options label { display: flex; gap: .55rem; align-items: start; font-weight: 400; margin: 0; }
-    .status { min-height: 1.5rem; margin: .55rem 0 0; }
-    .result-row { display: grid; grid-template-columns: minmax(70px, 1fr) 2fr auto; gap: .5rem; align-items: center; margin: .5rem 0; }
-    progress { width: 100%; height: 1rem; }
-    footer { max-width: 1040px; margin: 0 auto; padding: 0 1rem 1.5rem; color: #526174; font-size: .85rem; }
-    @media (max-width: 480px) { header { padding: 1rem; } .result-row { grid-template-columns: 1fr auto; } .result-row progress { grid-column: 1 / -1; grid-row: 2; } }
+    body { margin: 0; min-width: 320px; background: var(--canvas); }
+    button, input, textarea, select { font: inherit; }
+    button { cursor: pointer; }
+    button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, a:focus-visible { outline: 3px solid #f1b84b; outline-offset: 2px; }
+    .skip-link { position: fixed; top: -60px; left: 12px; z-index: 20; padding: 10px 14px; background: #fff; border-radius: 8px; color: var(--navy); }
+    .skip-link:focus { top: 12px; }
+    .shell { min-height: 100vh; display: grid; grid-template-columns: 252px minmax(0, 1fr); }
+    .sidebar { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; padding: 24px 16px 18px; background: var(--paper); border-right: 1px solid var(--line); }
+    .brand { display: flex; align-items: center; gap: 11px; padding: 0 9px 24px; }
+    .brand-mark { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 12px; color: white; font-weight: 800; background: linear-gradient(140deg, #4078e8, #214fba); box-shadow: 0 6px 12px #3269db33; }
+    .brand-name { font-size: 15px; font-weight: 750; letter-spacing: -.2px; }
+    .brand-caption { margin-top: 2px; color: var(--muted); font-size: 11px; }
+    .course-box { padding: 13px 13px 12px; margin: 0 4px 21px; border: 1px solid #e8edf5; border-radius: 12px; background: #fafbfd; }
+    .course-label, .eyebrow { color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .075em; text-transform: uppercase; }
+    .course-title { margin-top: 6px; font-size: 13px; font-weight: 720; line-height: 1.5; }
+    .course-term { margin-top: 4px; color: var(--muted); font-size: 11px; }
+    .nav-label { padding: 0 11px 8px; color: #9aa3b2; font-size: 10px; font-weight: 750; letter-spacing: .12em; }
+    .nav-list { display: grid; gap: 5px; }
+    .nav-button { display: flex; align-items: center; gap: 11px; width: 100%; padding: 10px 11px; border: 0; border-radius: 9px; color: #59667b; background: transparent; text-align: left; font-size: 13px; font-weight: 620; transition: background .15s, color .15s; }
+    .nav-button:hover { background: #f5f7fb; color: var(--navy); }
+    .nav-button.active { color: var(--blue-dark); background: var(--blue-soft); }
+    .nav-icon { width: 18px; text-align: center; font-size: 16px; }
+    .nav-count { margin-left: auto; min-width: 21px; padding: 2px 6px; color: #59667b; background: #edf0f5; border-radius: 20px; text-align: center; font-size: 10px; }
+    .sidebar-bottom { margin-top: auto; }
+    .local-card { padding: 12px; border: 1px solid #e9edf4; border-radius: 11px; background: #fbfcfe; }
+    .local-title { display: flex; gap: 7px; align-items: center; font-size: 11px; font-weight: 700; }
+    .local-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
+    .local-copy { margin-top: 6px; color: var(--muted); font-size: 10px; line-height: 1.55; }
+    .name-form { margin-top: 11px; }
+    .name-form label { display: block; margin-bottom: 5px; color: var(--muted); font-size: 10px; }
+    .name-row { display: flex; gap: 5px; }
+    .name-row input { min-width: 0; width: 100%; padding: 7px 8px; border: 1px solid var(--line); border-radius: 7px; background: #fff; font-size: 11px; }
+    .name-row button { padding: 6px 8px; border: 0; border-radius: 7px; color: #fff; background: var(--blue); font-size: 10px; }
+    .main-area { min-width: 0; }
+    .topbar { height: 72px; display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 0 clamp(20px, 4vw, 52px); border-bottom: 1px solid var(--line); background: rgba(255,255,255,.82); }
+    .crumb { color: var(--muted); font-size: 12px; }
+    .crumb strong { color: var(--ink); font-weight: 700; }
+    .top-actions { display: flex; align-items: center; gap: 12px; }
+    .save-state { display: flex; align-items: center; gap: 6px; color: #667388; font-size: 11px; white-space: nowrap; }
+    .save-state .local-dot { width: 6px; height: 6px; }
+    .role-switch { display: flex; padding: 3px; border: 1px solid var(--line); border-radius: 9px; background: #f7f8fb; }
+    .role-switch button { padding: 6px 10px; border: 0; border-radius: 6px; color: var(--muted); background: transparent; font-size: 11px; font-weight: 650; }
+    .role-switch button.active { color: var(--navy); background: #fff; box-shadow: 0 1px 4px #1b253812; }
+    .content { width: min(1120px, 100%); margin: 0 auto; padding: 34px clamp(20px, 4vw, 52px) 60px; }
+    .page-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 18px; margin-bottom: 23px; }
+    .page-head h1 { margin: 6px 0 5px; font-size: clamp(24px, 3vw, 31px); letter-spacing: -.7px; line-height: 1.2; }
+    .page-head p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
+    .eyebrow { color: var(--blue); }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 38px; padding: 9px 13px; border: 1px solid transparent; border-radius: 8px; color: #fff; background: var(--blue); font-size: 12px; font-weight: 700; text-decoration: none; transition: .15s; }
+    .btn:hover { background: var(--blue-dark); transform: translateY(-1px); }
+    .btn.secondary { color: #44516a; border-color: var(--line); background: #fff; }
+    .btn.secondary:hover { color: var(--navy); background: #f8faff; }
+    .btn.ghost { min-height: 30px; padding: 5px 8px; color: #637087; border-color: transparent; background: transparent; }
+    .btn.ghost:hover { background: #f1f4f8; transform: none; }
+    .btn.small { min-height: 31px; padding: 6px 9px; font-size: 11px; }
+    .btn.danger { color: var(--red); border-color: #f1dddd; background: #fff; }
+    .badge { display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 20px; color: #526178; background: #f0f2f6; font-size: 10px; font-weight: 700; white-space: nowrap; }
+    .badge.blue { color: #2857ab; background: #edf3ff; }
+    .badge.green { color: #167350; background: var(--green-soft); }
+    .badge.amber { color: #966014; background: var(--amber-soft); }
+    .panel { min-width: 0; padding: 19px; border: 1px solid var(--line); border-radius: 13px; background: var(--paper); box-shadow: var(--shadow); }
+    .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 15px; }
+    .panel-head h2, .panel h2 { margin: 0; font-size: 14px; letter-spacing: -.15px; }
+    .panel-subtitle { margin: 4px 0 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
+    .hero { position: relative; overflow: hidden; display: flex; justify-content: space-between; align-items: center; gap: 22px; min-height: 169px; padding: 26px 29px; margin-bottom: 17px; border-radius: 15px; color: #fff; background: linear-gradient(115deg, #1d426f 0%, #285c9b 58%, #397bd0 100%); }
+    .hero:after { content: ""; position: absolute; width: 245px; height: 245px; right: 7%; top: -120px; border: 1px solid #ffffff20; border-radius: 50%; box-shadow: 0 0 0 24px #ffffff08, 0 0 0 52px #ffffff08; }
+    .hero-copy { position: relative; z-index: 1; max-width: 570px; }
+    .hero .eyebrow { color: #c4d8ff; }
+    .hero h2 { margin: 8px 0 7px; font-size: clamp(20px, 2.8vw, 27px); letter-spacing: -.5px; }
+    .hero p { margin: 0; color: #d6e5fa; font-size: 12px; line-height: 1.65; }
+    .hero .btn { position: relative; z-index: 1; flex: 0 0 auto; color: #244e86; background: #fff; }
+    .metric-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 13px; margin-bottom: 17px; }
+    .metric { padding: 16px 17px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+    .metric-label { color: var(--muted); font-size: 11px; font-weight: 620; }
+    .metric-line { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-top: 9px; }
+    .metric-value { font-size: 26px; font-weight: 760; letter-spacing: -1px; }
+    .metric-note { color: #98a1af; font-size: 10px; }
+    .dashboard-grid { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(280px, .88fr); gap: 15px; }
+    .list { display: grid; }
+    .list-item { display: flex; align-items: flex-start; gap: 11px; padding: 12px 0; border-top: 1px solid #f0f2f6; }
+    .list-item:first-child { border-top: 0; padding-top: 0; }
+    .avatar { flex: 0 0 31px; width: 31px; height: 31px; display: grid; place-items: center; border-radius: 10px; color: #315eb0; background: #edf3ff; font-size: 12px; font-weight: 750; }
+    .list-main { min-width: 0; flex: 1; }
+    .list-title { overflow-wrap: anywhere; font-size: 12px; font-weight: 650; line-height: 1.55; }
+    .list-meta { margin-top: 4px; color: var(--muted); font-size: 10px; }
+    .list-side { display: flex; align-items: flex-end; flex-direction: column; gap: 7px; }
+    .quiz-mini { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-top: 1px solid #f0f2f6; }
+    .quiz-mini:first-of-type { border-top: 0; padding-top: 0; }
+    .quiz-square { width: 35px; height: 35px; display: grid; place-items: center; border-radius: 10px; color: #3570c9; background: #eef4ff; font-size: 14px; font-weight: 750; }
+    .quiz-mini-main { flex: 1; min-width: 0; }
+    .quiz-mini-title { font-size: 12px; font-weight: 700; }
+    .quiz-mini-meta { margin-top: 4px; color: var(--muted); font-size: 10px; }
+    .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 15px; }
+    .filters { display: flex; gap: 5px; flex-wrap: wrap; }
+    .filter-btn { padding: 6px 10px; border: 1px solid transparent; border-radius: 7px; color: #68758a; background: transparent; font-size: 11px; font-weight: 650; }
+    .filter-btn.active { color: #2857ab; border-color: #e0e9fb; background: #f1f5ff; }
+    .search { width: min(220px, 42%); padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 11px; }
+    .question-card { padding: 16px 0; border-top: 1px solid #eef0f4; }
+    .question-card:first-child { border-top: 0; padding-top: 2px; }
+    .question-top { display: flex; align-items: center; gap: 8px; }
+    .question-avatar { width: 29px; height: 29px; display: grid; place-items: center; border-radius: 50%; color: #4566a3; background: #eef2fa; font-size: 11px; font-weight: 750; }
+    .question-author { color: #38455b; font-size: 11px; font-weight: 700; }
+    .question-time { margin-left: auto; color: #929aaa; font-size: 10px; }
+    .question-body { margin: 11px 0 12px 37px; color: #28354a; font-size: 13px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .reply-box { margin: 0 0 0 37px; padding: 11px 13px; border-left: 3px solid #86a9e3; border-radius: 0 8px 8px 0; background: #f5f8fe; }
+    .reply-label { color: #3565ad; font-size: 10px; font-weight: 750; }
+    .reply-body { margin-top: 4px; color: #49576d; font-size: 12px; line-height: 1.6; white-space: pre-wrap; }
+    .reply-form { display: flex; gap: 8px; margin: 10px 0 0 37px; }
+    .reply-form input { flex: 1; min-width: 0; padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 11px; }
+    .composer { margin-bottom: 17px; }
+    .composer textarea, .field textarea { width: 100%; min-height: 91px; padding: 11px 12px; border: 1px solid #dfe4ec; border-radius: 9px; resize: vertical; font-size: 12px; line-height: 1.6; }
+    .composer-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 9px; }
+    .field { display: grid; gap: 6px; margin-bottom: 12px; }
+    .field label { color: #526077; font-size: 11px; font-weight: 700; }
+    .field input, .field select { width: 100%; min-height: 38px; padding: 8px 10px; border: 1px solid #dfe4ec; border-radius: 8px; background: #fff; font-size: 12px; }
+    .field small { color: var(--muted); font-size: 10px; }
+    .quiz-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 15px; align-items: start; }
+    .quiz-card { padding: 18px 0; border-top: 1px solid #eef0f4; }
+    .quiz-card:first-child { padding-top: 2px; border-top: 0; }
+    .quiz-card-head { display: flex; justify-content: space-between; gap: 12px; }
+    .quiz-title { margin: 0; font-size: 14px; font-weight: 750; line-height: 1.5; }
+    .quiz-prompt { margin: 7px 0 12px; color: #4a5870; font-size: 12px; line-height: 1.6; }
+    .choice-list { display: grid; gap: 7px; }
+    .choice { display: flex; align-items: flex-start; gap: 9px; padding: 10px 11px; border: 1px solid #e6eaf1; border-radius: 8px; cursor: pointer; transition: border .12s, background .12s; }
+    .choice:hover { border-color: #a9c1ef; background: #f9fbff; }
+    .choice input { margin-top: 2px; accent-color: var(--blue); }
+    .choice span { color: #445168; font-size: 11px; line-height: 1.5; }
+    .quiz-actions { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+    .quiz-result-note { color: var(--muted); font-size: 10px; }
+    .success-note { margin-top: 9px; padding: 9px 11px; border-radius: 8px; color: #176f52; background: #edf8f3; font-size: 11px; }
+    .teacher-form { position: sticky; top: 18px; }
+    .option-inputs { display: grid; gap: 7px; margin-bottom: 13px; }
+    .option-row { display: flex; align-items: center; gap: 8px; }
+    .option-row span { width: 21px; color: var(--muted); font-size: 11px; font-weight: 700; }
+    .option-row input { flex: 1; min-width: 0; min-height: 35px; padding: 7px 9px; border: 1px solid #dfe4ec; border-radius: 7px; font-size: 11px; }
+    .results-table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 580px; }
+    th, td { padding: 11px 10px; border-bottom: 1px solid #eef0f4; text-align: left; font-size: 11px; }
+    th { color: #7c8799; font-size: 10px; font-weight: 750; }
+    td { color: #36445a; }
+    .bar-cell { min-width: 150px; }
+    .barline { display: flex; align-items: center; gap: 8px; }
+    .bar-track { flex: 1; height: 7px; overflow: hidden; border-radius: 9px; background: #edf0f5; }
+    .bar-fill { height: 100%; border-radius: inherit; background: #5f8de3; }
+    .bar-value { width: 33px; color: #788499; font-size: 10px; text-align: right; }
+    .empty { padding: 29px 16px; color: var(--muted); text-align: center; font-size: 12px; line-height: 1.7; }
+    .empty-icon { width: 42px; height: 42px; display: grid; place-items: center; margin: 0 auto 10px; border-radius: 13px; color: #5980c8; background: #eff4ff; font-size: 18px; }
+    .callout { padding: 12px 14px; border: 1px solid #f2e6c9; border-radius: 9px; color: #805c1e; background: #fffaf0; font-size: 11px; line-height: 1.65; }
+    .quiet { color: var(--muted); font-size: 10px; line-height: 1.6; }
+    .toast { position: fixed; z-index: 30; right: 22px; bottom: 22px; max-width: min(380px, calc(100vw - 32px)); padding: 12px 16px; border-radius: 10px; color: #fff; background: #203552; box-shadow: 0 12px 30px #15233a33; font-size: 12px; opacity: 0; transform: translateY(10px); pointer-events: none; transition: .18s; }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+    @media (max-width: 960px) {
+      .shell { grid-template-columns: 218px minmax(0, 1fr); }
+      .sidebar { padding-right: 12px; padding-left: 12px; }
+      .quiz-layout { grid-template-columns: minmax(0, 1fr) 270px; }
+    }
+    @media (max-width: 760px) {
+      .shell { display: block; }
+      .sidebar { position: static; height: auto; padding: 12px 14px 0; border-right: 0; border-bottom: 1px solid var(--line); }
+      .brand { padding: 0 4px 11px; }
+      .brand-mark { width: 33px; height: 33px; border-radius: 10px; }
+      .course-box, .nav-label, .sidebar-bottom { display: none; }
+      .nav-list { display: flex; overflow-x: auto; gap: 4px; padding-bottom: 9px; scrollbar-width: thin; }
+      .nav-button { flex: 0 0 auto; width: auto; padding: 8px 10px; font-size: 11px; }
+      .nav-count { display: none; }
+      .topbar { height: 58px; padding: 0 17px; }
+      .content { padding: 24px 17px 45px; }
+      .dashboard-grid, .quiz-layout { grid-template-columns: 1fr; }
+      .teacher-form { position: static; }
+    }
+    @media (max-width: 520px) {
+      .topbar { align-items: center; gap: 8px; }
+      .save-state { display: none; }
+      .role-switch button { padding: 6px 8px; }
+      .page-head { flex-direction: column; }
+      .page-head > .btn { align-self: stretch; }
+      .hero { align-items: flex-start; flex-direction: column; padding: 21px; }
+      .hero .btn { align-self: flex-start; }
+      .metric-grid { gap: 8px; }
+      .metric { padding: 12px 10px; }
+      .metric-value { font-size: 21px; }
+      .metric-note { display: none; }
+      .toolbar { align-items: stretch; flex-direction: column; }
+      .search { width: 100%; }
+      .panel { padding: 15px; }
+      .question-body, .reply-box, .reply-form { margin-left: 0; }
+      .question-top { flex-wrap: wrap; }
+      .question-time { margin-left: 0; }
+      .composer-foot { align-items: flex-end; }
+      .toast { right: 12px; bottom: 12px; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *:before, *:after { scroll-behavior: auto !important; transition-duration: .01ms !important; } }
   </style>
 </head>
 <body>
-  <header>
-    <h1>课程问答与随堂测验</h1>
-    <p>Week 15 前端交互原型</p>
-  </header>
-  <main>
-    <p class="notice"><strong>本地演示原型：</strong>不连接后端、不验证身份、不保存数据；问题、回复和答题统计仅存在当前页面内存中，刷新即清空。请勿输入真实学生信息或用于真实课堂。</p>
-    <div class="grid">
-      <section aria-labelledby="qa-title">
-        <h2 id="qa-title">课程问题（演示）</h2>
-        <p class="muted">模拟学生提交问题及教师回复；不代表真实课堂传输。</p>
-        <form id="question-form">
-          <label for="question-text">输入课程问题</label>
-          <textarea id="question-text" maxlength="500" required placeholder="请输入问题（最多 500 字）"></textarea>
-          <div class="actions"><button type="submit">提交问题</button></div>
-        </form>
-        <p id="question-status" class="status" role="status" aria-live="polite"></p>
-        <div id="question-list" aria-label="问题和回复列表"></div>
-      </section>
-      <section aria-labelledby="quiz-title">
-        <h2 id="quiz-title">随堂测验（演示）</h2>
-        <p>需求追踪矩阵主要用于：</p>
-        <form id="quiz-form">
-          <fieldset>
-            <legend class="muted">请选择一个答案</legend>
-            <ul class="options">
-              <li><label><input type="radio" name="choice" value="a"> 管理需求与设计、实现、测试之间的对应关系</label></li>
-              <li><label><input type="radio" name="choice" value="b"> 替代所有用户验收活动</label></li>
-              <li><label><input type="radio" name="choice" value="c"> 自动部署生产环境</label></li>
-            </ul>
-          </fieldset>
-          <button type="submit">提交答案（演示）</button>
-        </form>
-        <p id="quiz-status" class="status" role="status" aria-live="polite"></p>
-        <p id="quiz-total" class="muted">当前演示答卷：0</p>
-      </section>
-      <section aria-labelledby="summary-title">
-        <h2 id="summary-title">教师答题汇总（演示数据）</h2>
-        <p class="muted">汇总本页面演示提交；不是云端统计或真实学生数据。</p>
-        <div id="quiz-summary" aria-live="polite"></div>
-      </section>
-    </div>
-    <div class="actions"><button id="reset-demo" class="secondary" type="button">清空本页演示数据</button></div>
-  </main>
-  <footer>待实现：服务端身份与课堂校验、持久化、幂等提交、权限隔离、真实统计、去标识化归档。当前页面不包含考勤、弹幕或学情看板。</footer>
+  <a class="skip-link" href="#main-content">跳到主要内容</a>
+  <div id="app"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script>
     "use strict";
     (function () {
-      var questions = [];
-      var counts = { a: 0, b: 0, c: 0 };
-      var labels = {
-        a: "管理需求与设计、实现、测试之间的对应关系",
-        b: "替代所有用户验收活动",
-        c: "自动部署生产环境"
-      };
-      var questionForm = document.getElementById("question-form");
-      var questionText = document.getElementById("question-text");
-      var questionList = document.getElementById("question-list");
-      var questionStatus = document.getElementById("question-status");
-      var quizForm = document.getElementById("quiz-form");
-      var quizStatus = document.getElementById("quiz-status");
-      var summary = document.getElementById("quiz-summary");
-      var totalNode = document.getElementById("quiz-total");
+      var STORAGE_KEY = "isad-course-qa-quiz-v2";
+      var OPTION_LABELS = ["A", "B", "C", "D"];
+      var app = document.getElementById("app");
+      var toast = document.getElementById("toast");
+      var toastTimer;
+      var storageAvailable = true;
+      var currentFilter = "all";
+      var currentSearch = "";
+      var sectionNames = { overview: "课程概览", questions: "课程问答", quizzes: "随堂测验", results: "答题结果" };
 
-      function appendText(parent, tag, text, className) {
-        var node = document.createElement(tag);
-        node.textContent = text;
-        if (className) node.className = className;
-        parent.appendChild(node);
-        return node;
+      function makeId() {
+        if (window.crypto && typeof window.crypto.randomUUID === "function") return window.crypto.randomUUID();
+        return "local-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
       }
-
+      function nowIso() { return new Date().toISOString(); }
+      function createSeedState() {
+        var now = Date.now();
+        function ago(minutes) { return new Date(now - minutes * 60000).toISOString(); }
+        return {
+          version: 2,
+          role: "student",
+          tab: "overview",
+          participant: "演示同学",
+          questions: [
+            { id: makeId(), body: "需求追踪矩阵中的“实现模块”一列应该写到什么粒度？需要列出具体函数，还是写子系统即可？", author: "林同学", createdAt: ago(32), reply: "Week 14 总体设计阶段写到子系统或主要模块即可；实现阶段再把需求映射到文件、函数和测试编号。", repliedAt: ago(18) },
+            { id: makeId(), body: "如果测验提交时网络中断，怎样区分答案是否已经成功保存？", author: "陈同学", createdAt: ago(11), reply: "界面应以服务端确认回执为准；未收到确认时显示待确认/可重试，而不能直接提示成功。", repliedAt: ago(6) },
+            { id: makeId(), body: "非功能需求里的性能指标应该如何写得可测试？", author: "周同学", createdAt: ago(3), reply: "", repliedAt: "" }
+          ],
+          quizzes: [
+            {
+              id: makeId(), title: "需求追踪基础", prompt: "需求追踪矩阵的主要作用是什么？",
+              options: ["连接需求、设计、实现与测试证据", "替代全部用户验收活动", "自动部署生产环境"], correct: 0,
+              status: "open", createdAt: ago(55), closesAt: "",
+              responses: [
+                { participant: "示例答题者 A", option: 0, submittedAt: ago(40) },
+                { participant: "示例答题者 B", option: 0, submittedAt: ago(35) },
+                { participant: "示例答题者 C", option: 1, submittedAt: ago(27) },
+                { participant: "示例答题者 D", option: 0, submittedAt: ago(16) },
+                { participant: "示例答题者 E", option: 2, submittedAt: ago(8) }
+              ]
+            },
+            {
+              id: makeId(), title: "需求优先级判断", prompt: "MoSCoW 方法中的 Must 表示什么？",
+              options: ["有则更好的需求", "本期交付不可缺少的需求", "明确不在本期范围内的需求"], correct: 1,
+              status: "open", createdAt: ago(120), closesAt: "",
+              responses: [
+                { participant: "示例答题者 A", option: 1, submittedAt: ago(90) },
+                { participant: "示例答题者 B", option: 1, submittedAt: ago(70) },
+                { participant: "示例答题者 C", option: 0, submittedAt: ago(51) }
+              ]
+            }
+          ]
+        };
+      }
+      function loadState() {
+        try {
+          var saved = window.localStorage.getItem(STORAGE_KEY);
+          if (!saved) {
+            var initial = createSeedState();
+            window.localStorage.setItem(STORAGE_KEY, JSON.stringify(initial));
+            return initial;
+          }
+          var parsed = JSON.parse(saved);
+          if (!parsed || parsed.version !== 2 || !Array.isArray(parsed.questions) || !Array.isArray(parsed.quizzes)) throw new Error("保存的数据格式无法识别");
+          if (["student", "teacher"].indexOf(parsed.role) < 0) parsed.role = "student";
+          if (["overview", "questions", "quizzes", "results"].indexOf(parsed.tab) < 0) parsed.tab = "overview";
+          if (typeof parsed.participant !== "string") parsed.participant = "演示同学";
+          return parsed;
+        } catch (error) {
+          storageAvailable = false;
+          return createSeedState();
+        }
+      }
+      var state = loadState();
+      function saveState() {
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          storageAvailable = true;
+          return true;
+        } catch (error) {
+          storageAvailable = false;
+          return false;
+        }
+      }
+      function escapeHtml(value) {
+        return String(value == null ? "" : value).replace(/[&<>"']/g, function (char) {
+          return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[char];
+        });
+      }
+      function safeDate(value) {
+        var date = new Date(value);
+        if (Number.isNaN(date.getTime())) return "时间未记录";
+        return new Intl.DateTimeFormat("zh-CN", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }).format(date);
+      }
+      function relativeDate(value) {
+        var date = new Date(value).getTime();
+        if (!Number.isFinite(date)) return "刚刚";
+        var minutes = Math.max(0, Math.floor((Date.now() - date) / 60000));
+        if (minutes < 1) return "刚刚";
+        if (minutes < 60) return minutes + " 分钟前";
+        if (minutes < 1440) return Math.floor(minutes / 60) + " 小时前";
+        return Math.floor(minutes / 1440) + " 天前";
+      }
+      function showToast(message) {
+        toast.textContent = message;
+        toast.classList.add("show");
+        window.clearTimeout(toastTimer);
+        toastTimer = window.setTimeout(function () { toast.classList.remove("show"); }, 2600);
+      }
+      function answeredByCurrentUser(quiz) {
+        var participant = state.participant.trim().toLocaleLowerCase();
+        return quiz.responses.some(function (response) { return response.participant.toLocaleLowerCase() === participant; });
+      }
+      function activeQuizCount() { return state.quizzes.filter(function (quiz) { return quiz.status === "open"; }).length; }
+      function pendingQuestionCount() { return state.questions.filter(function (question) { return !question.reply; }).length; }
+      function totalResponses() { return state.quizzes.reduce(function (sum, quiz) { return sum + quiz.responses.length; }, 0); }
+      function emptyState(icon, title, copy) {
+        return '<div class="empty"><div class="empty-icon" aria-hidden="true">' + icon + '</div><strong>' + escapeHtml(title) + '</strong><div>' + escapeHtml(copy) + '</div></div>';
+      }
+      function navButton(tab, icon, label, count) {
+        return '<button class="nav-button ' + (state.tab === tab ? "active" : "") + '" type="button" data-action="navigate" data-tab="' + tab + '" aria-current="' + (state.tab === tab ? "page" : "false") + '"><span class="nav-icon" aria-hidden="true">' + icon + '</span><span>' + label + '</span>' + (count ? '<span class="nav-count">' + count + '</span>' : "") + '</button>';
+      }
+      function renderShell(content) {
+        var title = sectionNames[state.tab] || sectionNames.overview;
+        var roleLabel = state.role === "teacher" ? "教师视图" : "学生视图";
+        var storageText = storageAvailable ? "本机已保存" : "本机保存不可用";
+        app.innerHTML = '<div class="shell">' +
+          '<aside class="sidebar" aria-label="课程导航">' +
+            '<div class="brand"><div class="brand-mark" aria-hidden="true">课</div><div><div class="brand-name">课堂互动空间</div><div class="brand-caption">ISAD · 学习与反馈</div></div></div>' +
+            '<div class="course-box"><div class="course-label">当前课程</div><div class="course-title">信息系统分析与设计</div><div class="course-term">Week 14–16 · 课程示范空间</div></div>' +
+            '<div class="nav-label">课程工作区</div><nav class="nav-list" aria-label="主要导航">' +
+              navButton("overview", "▦", "课程概览", "") +
+              navButton("questions", "✎", "课程问答", pendingQuestionCount() ? pendingQuestionCount() : "") +
+              navButton("quizzes", "▤", "随堂测验", activeQuizCount() ? activeQuizCount() : "") +
+              (state.role === "teacher" ? navButton("results", "◒", "答题结果", "") : "") +
+            '</nav>' +
+            '<div class="sidebar-bottom"><div class="local-card"><div class="local-title"><span class="local-dot" aria-hidden="true"></span>本地演示模式</div><div class="local-copy">数据仅保存在当前浏览器。角色切换只是界面演示，不是真实登录或权限控制。</div><form class="name-form" data-form="participant"><label for="participant-name">当前演示昵称</label><div class="name-row"><input id="participant-name" name="participant" maxlength="24" value="' + escapeHtml(state.participant) + '" aria-label="当前演示昵称"><button type="submit">保存</button></div></form></div></div>' +
+          '</aside>' +
+          '<div class="main-area"><header class="topbar"><div class="crumb">课程空间 <span aria-hidden="true">/</span> <strong>' + title + '</strong></div><div class="top-actions"><div class="save-state"><span class="local-dot" aria-hidden="true" style="background:' + (storageAvailable ? "var(--green)" : "var(--red)") + '"></span>' + storageText + '</div><div class="role-switch" role="group" aria-label="切换本地演示视图"><button type="button" data-action="role" data-role="student" class="' + (state.role === "student" ? "active" : "") + '" aria-pressed="' + (state.role === "student") + '">学生</button><button type="button" data-action="role" data-role="teacher" class="' + (state.role === "teacher" ? "active" : "") + '" aria-pressed="' + (state.role === "teacher") + '">教师</button></div></div></header>' +
+          '<main id="main-content" class="content">' + content + '</main></div></div>';
+      }
+      function renderOverview() {
+        var isTeacher = state.role === "teacher";
+        var latestQuestions = state.questions.slice().sort(function (a, b) { return b.createdAt.localeCompare(a.createdAt); }).slice(0, 3);
+        var latestMarkup = latestQuestions.length ? latestQuestions.map(function (question) {
+          return '<div class="list-item"><div class="avatar" aria-hidden="true">' + escapeHtml(question.author.slice(0, 1)) + '</div><div class="list-main"><div class="list-title">' + escapeHtml(question.body) + '</div><div class="list-meta">' + escapeHtml(question.author) + ' · ' + relativeDate(question.createdAt) + '</div></div><div class="list-side"><span class="badge ' + (question.reply ? "green" : "amber") + '">' + (question.reply ? "已回复" : "待回复") + '</span></div></div>';
+        }).join("") : emptyState("✎", "还没有问题", "在课程问答中发起第一个问题。");
+        var activeQuizzes = state.quizzes.filter(function (quiz) { return quiz.status === "open"; }).slice(0, 3);
+        var quizMarkup = activeQuizzes.length ? activeQuizzes.map(function (quiz) {
+          return '<div class="quiz-mini"><div class="quiz-square" aria-hidden="true">测</div><div class="quiz-mini-main"><div class="quiz-mini-title">' + escapeHtml(quiz.title) + '</div><div class="quiz-mini-meta">' + quiz.responses.length + ' 份演示答卷 · ' + quiz.options.length + ' 个选项</div></div><span class="badge green">进行中</span></div>';
+        }).join("") : emptyState("▤", "当前没有开放测验", "教师可在测验管理中创建一份测验。");
+        var answered = state.quizzes.filter(answeredByCurrentUser).length;
+        return '<div class="page-head"><div><div class="eyebrow">课程空间 · Week 14–16</div><h1>' + (isTeacher ? "课程教学总览" : "欢迎回来，" + escapeHtml(state.participant)) + '</h1><p>围绕课程问题与随堂测验，完成提问、作答和教学反馈。</p></div><button class="btn" type="button" data-action="navigate" data-tab="' + (isTeacher ? "quizzes" : "questions") + '">' + (isTeacher ? "+ 创建测验" : "+ 提出问题") + '</button></div>' +
+          '<section class="hero"><div class="hero-copy"><div class="eyebrow">信息系统分析与设计</div><h2>' + (isTeacher ? "让课堂问题有回应，让测验结果可追踪。" : "把疑问留在课堂，把理解落实在答题。") + '</h2><p>本地示范空间展示课程问答、单选测验和结果汇总的完整操作流程。所有内容仅保存在此浏览器。</p></div><button class="btn" type="button" data-action="navigate" data-tab="' + (isTeacher ? "results" : "quizzes") + '">' + (isTeacher ? "查看答题结果　→" : "进入随堂测验　→") + '</button></section>' +
+          '<div class="metric-grid"><div class="metric"><div class="metric-label">开放中的测验</div><div class="metric-line"><span class="metric-value">' + activeQuizCount() + '</span><span class="metric-note">当前课程空间</span></div></div><div class="metric"><div class="metric-label">等待教师回复</div><div class="metric-line"><span class="metric-value">' + pendingQuestionCount() + '</span><span class="metric-note">课程问题</span></div></div><div class="metric"><div class="metric-label">' + (isTeacher ? "累计演示答卷" : "我的已提交测验") + '</div><div class="metric-line"><span class="metric-value">' + (isTeacher ? totalResponses() : answered) + '</span><span class="metric-note">本机演示数据</span></div></div></div>' +
+          '<div class="dashboard-grid"><section class="panel"><div class="panel-head"><div><h2>最近的课程问题</h2><p class="panel-subtitle">问题和教师回复仅保存在当前浏览器</p></div><button class="btn ghost small" type="button" data-action="navigate" data-tab="questions">查看全部　→</button></div><div class="list">' + latestMarkup + '</div></section><section class="panel"><div class="panel-head"><div><h2>开放测验</h2><p class="panel-subtitle">样例答卷为虚构数据，仅用于展示</p></div><button class="btn ghost small" type="button" data-action="navigate" data-tab="quizzes">测验列表　→</button></div>' + quizMarkup + '</section></div>' +
+          '<div class="callout" style="margin-top:15px"><strong>演示边界：</strong>这里没有真实账号、服务器或多用户同步。教师/学生切换仅展示不同界面；勿输入真实学生个人信息。浏览器清理网站数据会删除本机保存内容。</div>';
+      }
       function renderQuestions() {
-        questionList.textContent = "";
-        questions.forEach(function (item, index) {
-          var card = document.createElement("article");
-          card.className = "card";
-          appendText(card, "h3", "问题 " + (index + 1));
-          appendText(card, "p", item.body);
-          item.replies.forEach(function (reply) {
-            appendText(card, "p", "教师回复（演示）：" + reply, "reply");
-          });
-          var form = document.createElement("form");
-          form.className = "reply-form";
-          var input = document.createElement("input");
-          input.type = "text";
-          input.maxLength = 500;
-          input.required = true;
-          input.setAttribute("aria-label", "为问题 " + (index + 1) + " 添加教师回复");
-          input.placeholder = "教师回复（演示）";
-          var button = document.createElement("button");
-          button.type = "submit";
-          button.textContent = "添加回复";
-          form.appendChild(input);
-          form.appendChild(button);
-          form.addEventListener("submit", function (event) {
-            event.preventDefault();
-            var value = input.value.trim();
-            if (!value) return;
-            item.replies.push(value);
-            renderQuestions();
-            questionStatus.textContent = "教师回复已添加到本页演示内存。";
-          });
-          card.appendChild(form);
-          questionList.appendChild(card);
+        var isTeacher = state.role === "teacher";
+        var filtered = state.questions.slice().sort(function (a, b) { return b.createdAt.localeCompare(a.createdAt); }).filter(function (question) {
+          var matchesFilter = currentFilter === "all" || (currentFilter === "pending" ? !question.reply : Boolean(question.reply));
+          var query = currentSearch.trim().toLocaleLowerCase();
+          var matchesSearch = !query || (question.body + " " + question.author + " " + question.reply).toLocaleLowerCase().indexOf(query) >= 0;
+          return matchesFilter && matchesSearch;
         });
+        var cards = filtered.map(function (question) {
+          var reply = question.reply ? '<div class="reply-box"><div class="reply-label">教师回复 · ' + escapeHtml(safeDate(question.repliedAt)) + '</div><div class="reply-body">' + escapeHtml(question.reply) + '</div></div>' : (isTeacher ? '<form class="reply-form" data-form="reply" data-id="' + escapeHtml(question.id) + '"><input name="reply" maxlength="500" required placeholder="写下教师回复…" aria-label="回复这个课程问题"><button class="btn small" type="submit">回复</button></form>' : '<div class="reply-box"><div class="reply-label">等待教师回复</div><div class="reply-body">老师看到后会在这里回复。</div></div>');
+          return '<article class="question-card"><div class="question-top"><div class="question-avatar" aria-hidden="true">' + escapeHtml(question.author.slice(0, 1)) + '</div><span class="question-author">' + escapeHtml(question.author) + '</span><span class="badge ' + (question.reply ? "green" : "amber") + '">' + (question.reply ? "已回复" : "待回复") + '</span><time class="question-time" datetime="' + escapeHtml(question.createdAt) + '">' + escapeHtml(relativeDate(question.createdAt)) + '</time></div><div class="question-body">' + escapeHtml(question.body) + '</div>' + reply + '</article>';
+        }).join("");
+        return '<div class="page-head"><div><div class="eyebrow">课程讨论</div><h1>课程问答</h1><p>把学习中的疑问集中在这里，教师回复会与问题一起保留在本机。</p></div></div>' +
+          (!isTeacher ? '<section class="panel composer"><form data-form="question"><label class="sr-only" for="new-question">提出一个课程问题</label><textarea id="new-question" name="body" maxlength="500" required placeholder="你对课程内容、作业或系统设计有什么疑问？（最多 500 字）"></textarea><div class="composer-foot"><span class="quiet">请勿填写姓名、学号、联系方式等个人信息。</span><button class="btn" type="submit">提交问题　↗</button></div></form></section>' : '<div class="callout" style="margin-bottom:15px">教师视图：可直接在待回复的问题下撰写答复。回复只写入当前浏览器的演示数据。</div>') +
+          '<section class="panel"><div class="toolbar"><div class="filters" role="group" aria-label="筛选课程问题"><button class="filter-btn ' + (currentFilter === "all" ? "active" : "") + '" data-action="filter" data-filter="all" type="button">全部 ' + state.questions.length + '</button><button class="filter-btn ' + (currentFilter === "pending" ? "active" : "") + '" data-action="filter" data-filter="pending" type="button">待回复 ' + pendingQuestionCount() + '</button><button class="filter-btn ' + (currentFilter === "replied" ? "active" : "") + '" data-action="filter" data-filter="replied" type="button">已回复 ' + (state.questions.length - pendingQuestionCount()) + '</button></div><input class="search" id="question-search" type="search" value="' + escapeHtml(currentSearch) + '" placeholder="搜索问题…" aria-label="搜索课程问题"></div>' +
+          (cards || emptyState("⌕", "没有找到相关问题", "试试其他筛选条件，或清除搜索内容。")) + '</section>';
       }
-
-      function renderSummary() {
-        summary.textContent = "";
-        var total = counts.a + counts.b + counts.c;
-        Object.keys(labels).forEach(function (key) {
-          var row = document.createElement("div");
-          row.className = "result-row";
-          var count = counts[key];
-          var percent = total ? Math.round(count / total * 100) : 0;
-          appendText(row, "span", labels[key]);
-          var bar = document.createElement("progress");
-          bar.max = total || 1;
-          bar.value = count;
-          bar.setAttribute("aria-label", labels[key] + "：" + percent + "%");
-          row.appendChild(bar);
-          appendText(row, "strong", count + "（" + percent + "%）");
-          summary.appendChild(row);
+      function renderQuizCard(quiz, teacher) {
+        var mine = answeredByCurrentUser(quiz);
+        var myResponse = quiz.responses.find(function (response) { return response.participant.toLocaleLowerCase() === state.participant.trim().toLocaleLowerCase(); });
+        var options = quiz.options.map(function (option, index) {
+          if (teacher) return '<div class="choice"><span class="badge blue">' + OPTION_LABELS[index] + '</span><span>' + escapeHtml(option) + '</span>' + (quiz.correct === index ? '<span class="badge green" style="margin-left:auto">正确答案</span>' : '') + '</div>';
+          return '<label class="choice"><input type="radio" name="answer-' + escapeHtml(quiz.id) + '" value="' + index + '" ' + (mine && myResponse.option === index ? "checked" : "") + ' ' + ((mine || quiz.status !== "open") ? "disabled" : "") + '><span><strong>' + OPTION_LABELS[index] + '.</strong> ' + escapeHtml(option) + '</span></label>';
+        }).join("");
+        var answerCount = quiz.responses.length;
+        var feedback = "";
+        if (!teacher && mine) {
+          feedback = '<div class="success-note">已记录为本机演示答卷。' + (quiz.status === "closed" ? (myResponse.option === quiz.correct ? " 本题回答正确。" : " 本题回答不正确。正确选项：" + OPTION_LABELS[quiz.correct] + "。") : " 正确答案将在教师结束测验后显示。") + '</div>';
+        }
+        var teacherControls = teacher ? '<div class="quiz-actions"><span class="quiz-result-note">' + answerCount + ' 份演示答卷 · 截止时间：' + (quiz.closesAt ? escapeHtml(safeDate(quiz.closesAt)) : "未设置") + '</span><button class="btn small ' + (quiz.status === "open" ? "secondary" : "") + '" type="button" data-action="toggle-quiz" data-id="' + escapeHtml(quiz.id) + '">' + (quiz.status === "open" ? "结束测验" : "重新开放") + '</button></div>' : (!mine && quiz.status === "open" ? '<div class="quiz-actions"><button class="btn small" type="button" data-action="submit-answer" data-id="' + escapeHtml(quiz.id) + '">提交答案</button><span class="quiz-result-note">每个演示昵称仅可提交一次</span></div>' : '<div class="quiz-actions"><span class="quiz-result-note">' + (quiz.status === "closed" ? "测验已结束" : "你已提交") + '</span></div>');
+        return '<article class="quiz-card"><div class="quiz-card-head"><div><h3 class="quiz-title">' + escapeHtml(quiz.title) + '</h3><p class="quiz-prompt">' + escapeHtml(quiz.prompt) + '</p></div><span class="badge ' + (quiz.status === "open" ? "green" : "") + '">' + (quiz.status === "open" ? "进行中" : "已结束") + '</span></div><div class="choice-list" role="' + (teacher ? "list" : "group") + '" aria-label="' + escapeHtml(quiz.title) + '选项">' + options + '</div>' + teacherControls + feedback + '</article>';
+      }
+      function renderQuizzes() {
+        var teacher = state.role === "teacher";
+        var quizList = state.quizzes.slice().sort(function (a, b) { return b.createdAt.localeCompare(a.createdAt); });
+        var quizCards = quizList.map(function (quiz) { return renderQuizCard(quiz, teacher); }).join("");
+        var createForm = teacher ? '<section class="panel teacher-form"><div class="panel-head"><div><h2>创建随堂测验</h2><p class="panel-subtitle">单选题 · 保存到本机</p></div><span class="badge blue">教师演示</span></div><form data-form="quiz"><div class="field"><label for="quiz-title-input">测验标题</label><input id="quiz-title-input" name="title" maxlength="60" required placeholder="例如：需求分析基础"></div><div class="field"><label for="quiz-prompt-input">题目内容</label><textarea id="quiz-prompt-input" name="prompt" maxlength="500" required placeholder="输入一道单选题"></textarea></div><div class="field"><label>答案选项</label><div class="option-inputs">' + [0,1,2].map(function (index) { return '<div class="option-row"><span>' + OPTION_LABELS[index] + '</span><input name="option-' + index + '" maxlength="160" required aria-label="选项 ' + OPTION_LABELS[index] + '" placeholder="填写选项 ' + OPTION_LABELS[index] + '"></div>'; }).join("") + '</div></div><div class="field"><label for="correct-option">正确选项</label><select id="correct-option" name="correct"><option value="0">A</option><option value="1">B</option><option value="2">C</option></select></div><button class="btn" type="submit" style="width:100%">创建并开放测验</button><p class="quiet" style="margin:10px 0 0">正确答案会保存在本机浏览器中；此演示不提供真实权限保护。</p></form></section>' : '<section class="panel"><div class="panel-head"><div><h2>答题提示</h2><p class="panel-subtitle">当前身份：' + escapeHtml(state.participant) + '</p></div><span class="badge blue">本机演示</span></div><p class="quiet" style="font-size:11px">选择答案后提交。每个昵称每题只记录一次；当前版本以浏览器本地数据模拟结果，不会发送给教师或其他设备。</p><div class="callout">样例测验中的历史答卷为虚构演示数据。你可以提交自己的演示答卷查看汇总变化。</div></section>';
+        return '<div class="page-head"><div><div class="eyebrow">课堂练习</div><h1>' + (teacher ? "测验管理" : "随堂测验") + '</h1><p>' + (teacher ? "创建单选题、结束测验，并查看当前浏览器里的汇总结果。" : "完成开放中的单选测验，提交后可在本机查看答题状态。") + '</p></div></div><div class="quiz-layout"><section class="panel"><div class="panel-head"><div><h2>' + (teacher ? "课程测验" : "可参与的测验") + '</h2><p class="panel-subtitle">共 ' + quizList.length + ' 道 · ' + activeQuizCount() + ' 道进行中</p></div></div>' + (quizCards || emptyState("▤", "还没有测验", teacher ? "使用右侧表单创建第一道单选题。" : "教师发布测验后会显示在这里。")) + '</section>' + createForm + '</div>';
+      }
+      function renderResults() {
+        if (state.role !== "teacher") return '<div class="page-head"><div><div class="eyebrow">教师工具</div><h1>答题结果</h1><p>该页面仅在本地教师演示视图显示；并非真实权限边界。</p></div></div><section class="panel">' + emptyState("◒", "切换到教师视图", "教师视图可以查看当前浏览器中保存的演示汇总。") + '</section>';
+        var rows = state.quizzes.map(function (quiz) {
+          var total = quiz.responses.length;
+          var correctCount = quiz.responses.filter(function (response) { return response.option === quiz.correct; }).length;
+          var correctRate = total ? Math.round(correctCount / total * 100) : 0;
+          var optionRows = quiz.options.map(function (option, index) {
+            var count = quiz.responses.filter(function (response) { return response.option === index; }).length;
+            var percent = total ? Math.round(count / total * 100) : 0;
+            return '<div class="barline"><span class="badge ' + (quiz.correct === index ? "green" : "") + '">' + OPTION_LABELS[index] + '</span><div class="bar-track" aria-hidden="true"><div class="bar-fill" style="width:' + percent + '%"></div></div><span class="bar-value">' + count + ' · ' + percent + '%</span></div>';
+          }).join("");
+          return '<tr><td><strong>' + escapeHtml(quiz.title) + '</strong><div class="quiet" style="margin-top:4px">' + escapeHtml(quiz.prompt) + '</div></td><td>' + total + '</td><td>' + correctRate + '%</td><td class="bar-cell"><div style="display:grid;gap:6px">' + optionRows + '</div></td><td><span class="badge ' + (quiz.status === "open" ? "green" : "") + '">' + (quiz.status === "open" ? "进行中" : "已结束") + '</span></td></tr>';
+        }).join("");
+        return '<div class="page-head"><div><div class="eyebrow">教师工具 · 汇总统计</div><h1>答题结果</h1><p>按测验查看选项人数、占比和正确率；数据只来自本浏览器的演示记录。</p></div><button class="btn secondary" type="button" data-action="export-csv">导出汇总 CSV　↓</button></div><div class="callout" style="margin-bottom:15px">统计中的样例答卷均为虚构数据。本地昵称与角色选择不是身份认证；导出文件仅包含测验与选项汇总，不含参与者昵称。</div><section class="panel"><div class="panel-head"><div><h2>测验汇总</h2><p class="panel-subtitle">共 ' + state.quizzes.length + ' 道测验 · ' + totalResponses() + ' 份演示答卷</p></div></div>' + (rows ? '<div class="results-table-wrap"><table><thead><tr><th>测验</th><th>答卷</th><th>正确率</th><th>选项分布</th><th>状态</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : emptyState("◒", "暂无统计数据", "有测验答卷后将在这里显示汇总。")) + '</section>';
+      }
+      function render() {
+        var content = state.tab === "questions" ? renderQuestions() : state.tab === "quizzes" ? renderQuizzes() : state.tab === "results" ? renderResults() : renderOverview();
+        renderShell(content);
+      }
+      function formValue(form, name) {
+        var field = form.elements.namedItem(name);
+        return field ? String(field.value).trim() : "";
+      }
+      function handleSubmit(event) {
+        var form = event.target.closest("form[data-form]");
+        if (!form) return;
+        event.preventDefault();
+        var kind = form.getAttribute("data-form");
+        if (kind === "participant") {
+          var name = formValue(form, "participant").slice(0, 24);
+          if (!name) { showToast("演示昵称不能为空。"); return; }
+          state.participant = name;
+          saveState(); render(); showToast("本机演示昵称已更新。");
+        } else if (kind === "question") {
+          var body = formValue(form, "body");
+          if (!body) { showToast("请先填写问题内容。"); return; }
+          state.questions.push({ id: makeId(), body: body.slice(0, 500), author: state.participant, createdAt: nowIso(), reply: "", repliedAt: "" });
+          state.tab = "questions"; saveState(); render(); showToast("问题已保存在当前浏览器。");
+        } else if (kind === "reply") {
+          var reply = formValue(form, "reply");
+          var question = state.questions.find(function (item) { return item.id === form.getAttribute("data-id"); });
+          if (!question || !reply) { showToast("回复内容不能为空。"); return; }
+          question.reply = reply.slice(0, 500); question.repliedAt = nowIso();
+          saveState(); render(); showToast("教师回复已保存在当前浏览器。");
+        } else if (kind === "quiz") {
+          var title = formValue(form, "title");
+          var prompt = formValue(form, "prompt");
+          var options = [0,1,2].map(function (index) { return formValue(form, "option-" + index); });
+          if (!title || !prompt || options.some(function (option) { return !option; })) { showToast("请完整填写标题、题目和三个选项。"); return; }
+          state.quizzes.unshift({ id: makeId(), title: title.slice(0, 60), prompt: prompt.slice(0, 500), options: options.map(function (option) { return option.slice(0, 160); }), correct: Math.max(0, Math.min(2, Number(formValue(form, "correct")) || 0)), status: "open", createdAt: nowIso(), closesAt: "", responses: [] });
+          saveState(); render(); showToast("测验已创建并保存在当前浏览器。");
+        }
+      }
+      function handleClick(event) {
+        var button = event.target.closest("[data-action]");
+        if (!button) return;
+        var action = button.getAttribute("data-action");
+        if (action === "navigate") {
+          var nextTab = button.getAttribute("data-tab");
+          if (nextTab === "results" && state.role !== "teacher") return;
+          state.tab = nextTab; saveState(); render();
+        } else if (action === "role") {
+          state.role = button.getAttribute("data-role");
+          if (state.role !== "teacher" && state.tab === "results") state.tab = "overview";
+          saveState(); render();
+        } else if (action === "filter") {
+          currentFilter = button.getAttribute("data-filter"); render();
+        } else if (action === "submit-answer") {
+          var quiz = state.quizzes.find(function (item) { return item.id === button.getAttribute("data-id"); });
+          if (!quiz || quiz.status !== "open") { showToast("该测验目前不可提交。"); return; }
+          if (!state.participant.trim()) { showToast("请先设置演示昵称。"); return; }
+          if (answeredByCurrentUser(quiz)) { showToast("当前演示昵称已经提交过这道题。"); return; }
+          var selected = app.querySelector('input[name="answer-' + CSS.escape(quiz.id) + '"]:checked');
+          if (!selected) { showToast("请选择一个选项后再提交。"); return; }
+          quiz.responses.push({ participant: state.participant.trim(), option: Number(selected.value), submittedAt: nowIso() });
+          saveState(); render(); showToast("答卷已记录在本机演示数据中。");
+        } else if (action === "toggle-quiz") {
+          var targetQuiz = state.quizzes.find(function (item) { return item.id === button.getAttribute("data-id"); });
+          if (!targetQuiz) return;
+          targetQuiz.status = targetQuiz.status === "open" ? "closed" : "open";
+          saveState(); render(); showToast(targetQuiz.status === "open" ? "测验已重新开放。" : "测验已结束。学生提交将停止。");
+        } else if (action === "export-csv") {
+          exportSummary();
+        } else if (action === "reset") {
+          if (!window.confirm("清除本机保存的课程演示数据，并恢复示例内容？此操作不能撤销。")) return;
+          state = createSeedState(); currentFilter = "all"; currentSearch = ""; saveState(); render(); showToast("演示数据已恢复为初始样例。");
+        }
+      }
+      function exportSummary() {
+        var rows = [["测验标题", "题目", "答卷数", "正确率", "选项", "选项人数", "占比", "正确选项", "状态"]];
+        state.quizzes.forEach(function (quiz) {
+          var total = quiz.responses.length;
+          var correct = total ? Math.round(quiz.responses.filter(function (response) { return response.option === quiz.correct; }).length / total * 100) : 0;
+          quiz.options.forEach(function (option, index) {
+            var count = quiz.responses.filter(function (response) { return response.option === index; }).length;
+            rows.push([quiz.title, quiz.prompt, total, correct + "%", OPTION_LABELS[index] + ". " + option, count, (total ? Math.round(count / total * 100) : 0) + "%", OPTION_LABELS[quiz.correct], quiz.status === "open" ? "进行中" : "已结束"]);
+          });
         });
-        totalNode.textContent = "当前演示答卷：" + total;
+        function csvCell(value) { return '"' + String(value).replace(/"/g, '""') + '"'; }
+        var csv = "\ufeff" + rows.map(function (row) { return row.map(csvCell).join(","); }).join("\r\n");
+        var blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+        var url = URL.createObjectURL(blob);
+        var link = document.createElement("a");
+        link.href = url; link.download = "课程问答与随堂测验-本机演示汇总.csv";
+        document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(url);
+        showToast("已导出不含昵称的本机演示汇总 CSV。");
       }
-
-      questionForm.addEventListener("submit", function (event) {
-        event.preventDefault();
-        var body = questionText.value.trim();
-        if (!body) {
-          questionStatus.textContent = "请先输入问题。";
-          return;
+      app.addEventListener("submit", handleSubmit);
+      app.addEventListener("click", handleClick);
+      app.addEventListener("input", function (event) {
+        if (event.target.id === "question-search") {
+          var start = event.target.selectionStart;
+          currentSearch = event.target.value;
+          render();
+          var next = document.getElementById("question-search");
+          next.focus(); next.setSelectionRange(start, start);
         }
-        if (body.length > 500) {
-          questionStatus.textContent = "问题不能超过 500 字。";
-          return;
+      });
+      window.addEventListener("storage", function (event) {
+        if (event.key !== STORAGE_KEY || !event.newValue) return;
+        try {
+          var next = JSON.parse(event.newValue);
+          if (next && next.version === 2) { state = next; render(); showToast("已同步同源标签页的本机演示数据。"); }
+        } catch (error) {
+          showToast("其他标签页的数据无法读取，请重新载入页面。");
         }
-        questions.push({ body: body, replies: [] });
-        questionText.value = "";
-        questionStatus.textContent = "问题已添加到本页演示内存，不代表服务端已收到。";
-        renderQuestions();
       });
-
-      quizForm.addEventListener("submit", function (event) {
-        event.preventDefault();
-        var selected = quizForm.querySelector('input[name="choice"]:checked');
-        if (!selected) {
-          quizStatus.textContent = "请选择一个答案后再提交。";
-          return;
-        }
-        counts[selected.value] += 1;
-        quizStatus.textContent = "答案已计入本页演示汇总（未发送至服务器）。";
-        renderSummary();
-      });
-
-      document.getElementById("reset-demo").addEventListener("click", function () {
-        questions = [];
-        counts = { a: 0, b: 0, c: 0 };
-        questionText.value = "";
-        quizForm.reset();
-        questionStatus.textContent = "演示数据已清空。";
-        quizStatus.textContent = "";
-        renderQuestions();
-        renderSummary();
-      });
-
-      renderQuestions();
-      renderSummary();
+      render();
     }());
   </script>
+  <noscript>此课程问答与随堂测验页面需要启用 JavaScript 才能使用。</noscript>
 </body>
 </html>
