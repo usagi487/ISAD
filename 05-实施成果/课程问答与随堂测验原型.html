@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5f7fb">
+  <link rel="icon" href="data:,">
   <title>课程问答与随堂测验 | ISAD</title>
   <style>
     :root {
@@ -316,6 +317,14 @@
           return false;
         }
       }
+      function saveWithFeedback(successMessage) {
+        if (!saveState()) {
+          showToast("本机存储不可用，当前操作仅在页面打开期间保留。");
+          return false;
+        }
+        if (successMessage) showToast(successMessage);
+        return true;
+      }
       function escapeHtml(value) {
         return String(value == null ? "" : value).replace(/[&<>"']/g, function (char) {
           return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[char];
@@ -368,7 +377,7 @@
               navButton("quizzes", "▤", "随堂测验", activeQuizCount() ? activeQuizCount() : "") +
               (state.role === "teacher" ? navButton("results", "◒", "答题结果", "") : "") +
             '</nav>' +
-            '<div class="sidebar-bottom"><div class="local-card"><div class="local-title"><span class="local-dot" aria-hidden="true"></span>本地演示模式</div><div class="local-copy">数据仅保存在当前浏览器。角色切换只是界面演示，不是真实登录或权限控制。</div><form class="name-form" data-form="participant"><label for="participant-name">当前演示昵称</label><div class="name-row"><input id="participant-name" name="participant" maxlength="24" value="' + escapeHtml(state.participant) + '" aria-label="当前演示昵称"><button type="submit">保存</button></div></form></div></div>' +
+            '<div class="sidebar-bottom"><div class="local-card"><div class="local-title"><span class="local-dot" aria-hidden="true"></span>本地演示模式</div><div class="local-copy">数据仅保存在当前浏览器。角色切换只是界面演示，不是真实登录或权限控制。</div><form class="name-form" data-form="participant"><label for="participant-name">当前演示昵称</label><div class="name-row"><input id="participant-name" name="participant" maxlength="24" value="' + escapeHtml(state.participant) + '" aria-label="当前演示昵称"><button type="submit">保存</button></div></form><button class="btn ghost small" type="button" data-action="reset" style="margin-top:8px;padding-left:0">恢复示例数据</button></div></div>' +
           '</aside>' +
           '<div class="main-area"><header class="topbar"><div class="crumb">课程空间 <span aria-hidden="true">/</span> <strong>' + title + '</strong></div><div class="top-actions"><div class="save-state"><span class="local-dot" aria-hidden="true" style="background:' + (storageAvailable ? "var(--green)" : "var(--red)") + '"></span>' + storageText + '</div><div class="role-switch" role="group" aria-label="切换本地演示视图"><button type="button" data-action="role" data-role="student" class="' + (state.role === "student" ? "active" : "") + '" aria-pressed="' + (state.role === "student") + '">学生</button><button type="button" data-action="role" data-role="teacher" class="' + (state.role === "teacher" ? "active" : "") + '" aria-pressed="' + (state.role === "teacher") + '">教师</button></div></div></header>' +
           '<main id="main-content" class="content">' + content + '</main></div></div>';
@@ -384,7 +393,7 @@
           return '<div class="quiz-mini"><div class="quiz-square" aria-hidden="true">测</div><div class="quiz-mini-main"><div class="quiz-mini-title">' + escapeHtml(quiz.title) + '</div><div class="quiz-mini-meta">' + quiz.responses.length + ' 份演示答卷 · ' + quiz.options.length + ' 个选项</div></div><span class="badge green">进行中</span></div>';
         }).join("") : emptyState("▤", "当前没有开放测验", "教师可在测验管理中创建一份测验。");
         var answered = state.quizzes.filter(answeredByCurrentUser).length;
-        return '<div class="page-head"><div><div class="eyebrow">课程空间 · Week 14–16</div><h1>' + (isTeacher ? "课程教学总览" : "欢迎回来，" + escapeHtml(state.participant)) + '</h1><p>围绕课程问题与随堂测验，完成提问、作答和教学反馈。</p></div><button class="btn" type="button" data-action="navigate" data-tab="' + (isTeacher ? "quizzes" : "questions") + '">' + (isTeacher ? "+ 创建测验" : "+ 提出问题") + '</button></div>' +
+        return '<div class="page-head"><div><div class="eyebrow">课程空间 · Week 14–16</div><h1>' + (isTeacher ? "课程教学总览" : "欢迎回来，" + escapeHtml(state.participant)) + '</h1><p>围绕课程问题与随堂测验，完成提问、作答和教学反馈。</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" data-action="navigate" data-tab="' + (isTeacher ? "quizzes" : "questions") + '">' + (isTeacher ? "+ 创建测验" : "+ 提出问题") + '</button><button class="btn secondary\" type=\"button\" data-action=\"reset\">恢复示例数据</button></div></div>' +
           '<section class="hero"><div class="hero-copy"><div class="eyebrow">信息系统分析与设计</div><h2>' + (isTeacher ? "让课堂问题有回应，让测验结果可追踪。" : "把疑问留在课堂，把理解落实在答题。") + '</h2><p>本地示范空间展示课程问答、单选测验和结果汇总的完整操作流程。所有内容仅保存在此浏览器。</p></div><button class="btn" type="button" data-action="navigate" data-tab="' + (isTeacher ? "results" : "quizzes") + '">' + (isTeacher ? "查看答题结果　→" : "进入随堂测验　→") + '</button></section>' +
           '<div class="metric-grid"><div class="metric"><div class="metric-label">开放中的测验</div><div class="metric-line"><span class="metric-value">' + activeQuizCount() + '</span><span class="metric-note">当前课程空间</span></div></div><div class="metric"><div class="metric-label">等待教师回复</div><div class="metric-line"><span class="metric-value">' + pendingQuestionCount() + '</span><span class="metric-note">课程问题</span></div></div><div class="metric"><div class="metric-label">' + (isTeacher ? "累计演示答卷" : "我的已提交测验") + '</div><div class="metric-line"><span class="metric-value">' + (isTeacher ? totalResponses() : answered) + '</span><span class="metric-note">本机演示数据</span></div></div></div>' +
           '<div class="dashboard-grid"><section class="panel"><div class="panel-head"><div><h2>最近的课程问题</h2><p class="panel-subtitle">问题和教师回复仅保存在当前浏览器</p></div><button class="btn ghost small" type="button" data-action="navigate" data-tab="questions">查看全部　→</button></div><div class="list">' + latestMarkup + '</div></section><section class="panel"><div class="panel-head"><div><h2>开放测验</h2><p class="panel-subtitle">样例答卷为虚构数据，仅用于展示</p></div><button class="btn ghost small" type="button" data-action="navigate" data-tab="quizzes">测验列表　→</button></div>' + quizMarkup + '</section></div>' +
@@ -434,13 +443,14 @@
         var rows = state.quizzes.map(function (quiz) {
           var total = quiz.responses.length;
           var correctCount = quiz.responses.filter(function (response) { return response.option === quiz.correct; }).length;
-          var correctRate = total ? Math.round(correctCount / total * 100) : 0;
+          var correctRate = total ? Math.round(correctCount / total * 100) + "%" : "—";
           var optionRows = quiz.options.map(function (option, index) {
             var count = quiz.responses.filter(function (response) { return response.option === index; }).length;
             var percent = total ? Math.round(count / total * 100) : 0;
             return '<div class="barline"><span class="badge ' + (quiz.correct === index ? "green" : "") + '">' + OPTION_LABELS[index] + '</span><div class="bar-track" aria-hidden="true"><div class="bar-fill" style="width:' + percent + '%"></div></div><span class="bar-value">' + count + ' · ' + percent + '%</span></div>';
           }).join("");
-          return '<tr><td><strong>' + escapeHtml(quiz.title) + '</strong><div class="quiet" style="margin-top:4px">' + escapeHtml(quiz.prompt) + '</div></td><td>' + total + '</td><td>' + correctRate + '%</td><td class="bar-cell"><div style="display:grid;gap:6px">' + optionRows + '</div></td><td><span class="badge ' + (quiz.status === "open" ? "green" : "") + '">' + (quiz.status === "open" ? "进行中" : "已结束") + '</span></td></tr>';
+          if (!total) optionRows = '<span class="quiet">暂无作答</span>';
+          return '<tr><td><strong>' + escapeHtml(quiz.title) + '</strong><div class="quiet" style="margin-top:4px">' + escapeHtml(quiz.prompt) + '</div></td><td>' + total + '</td><td>' + correctRate + '</td><td class="bar-cell"><div style="display:grid;gap:6px">' + optionRows + '</div></td><td><span class="badge ' + (quiz.status === "open" ? "green" : "") + '">' + (quiz.status === "open" ? "进行中" : "已结束") + '</span></td></tr>';
         }).join("");
         return '<div class="page-head"><div><div class="eyebrow">教师工具 · 汇总统计</div><h1>答题结果</h1><p>按测验查看选项人数、占比和正确率；数据只来自本浏览器的演示记录。</p></div><button class="btn secondary" type="button" data-action="export-csv">导出汇总 CSV　↓</button></div><div class="callout" style="margin-bottom:15px">统计中的样例答卷均为虚构数据。本地昵称与角色选择不是身份认证；导出文件仅包含测验与选项汇总，不含参与者昵称。</div><section class="panel"><div class="panel-head"><div><h2>测验汇总</h2><p class="panel-subtitle">共 ' + state.quizzes.length + ' 道测验 · ' + totalResponses() + ' 份演示答卷</p></div></div>' + (rows ? '<div class="results-table-wrap"><table><thead><tr><th>测验</th><th>答卷</th><th>正确率</th><th>选项分布</th><th>状态</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : emptyState("◒", "暂无统计数据", "有测验答卷后将在这里显示汇总。")) + '</section>';
       }
@@ -461,25 +471,25 @@
           var name = formValue(form, "participant").slice(0, 24);
           if (!name) { showToast("演示昵称不能为空。"); return; }
           state.participant = name;
-          saveState(); render(); showToast("本机演示昵称已更新。");
+          saveWithFeedback("本机演示昵称已更新。"); render();
         } else if (kind === "question") {
           var body = formValue(form, "body");
           if (!body) { showToast("请先填写问题内容。"); return; }
           state.questions.push({ id: makeId(), body: body.slice(0, 500), author: state.participant, createdAt: nowIso(), reply: "", repliedAt: "" });
-          state.tab = "questions"; saveState(); render(); showToast("问题已保存在当前浏览器。");
+          state.tab = "questions"; saveWithFeedback("问题已保存在当前浏览器。"); render();
         } else if (kind === "reply") {
           var reply = formValue(form, "reply");
           var question = state.questions.find(function (item) { return item.id === form.getAttribute("data-id"); });
           if (!question || !reply) { showToast("回复内容不能为空。"); return; }
           question.reply = reply.slice(0, 500); question.repliedAt = nowIso();
-          saveState(); render(); showToast("教师回复已保存在当前浏览器。");
+          saveWithFeedback("教师回复已保存在当前浏览器。"); render();
         } else if (kind === "quiz") {
           var title = formValue(form, "title");
           var prompt = formValue(form, "prompt");
           var options = [0,1,2].map(function (index) { return formValue(form, "option-" + index); });
           if (!title || !prompt || options.some(function (option) { return !option; })) { showToast("请完整填写标题、题目和三个选项。"); return; }
           state.quizzes.unshift({ id: makeId(), title: title.slice(0, 60), prompt: prompt.slice(0, 500), options: options.map(function (option) { return option.slice(0, 160); }), correct: Math.max(0, Math.min(2, Number(formValue(form, "correct")) || 0)), status: "open", createdAt: nowIso(), closesAt: "", responses: [] });
-          saveState(); render(); showToast("测验已创建并保存在当前浏览器。");
+          saveWithFeedback("测验已创建并保存在当前浏览器。"); render();
         }
       }
       function handleClick(event) {
@@ -504,30 +514,34 @@
           var selected = app.querySelector('input[name="answer-' + CSS.escape(quiz.id) + '"]:checked');
           if (!selected) { showToast("请选择一个选项后再提交。"); return; }
           quiz.responses.push({ participant: state.participant.trim(), option: Number(selected.value), submittedAt: nowIso() });
-          saveState(); render(); showToast("答卷已记录在本机演示数据中。");
+          saveWithFeedback("答卷已记录在本机演示数据中。"); render();
         } else if (action === "toggle-quiz") {
           var targetQuiz = state.quizzes.find(function (item) { return item.id === button.getAttribute("data-id"); });
           if (!targetQuiz) return;
           targetQuiz.status = targetQuiz.status === "open" ? "closed" : "open";
-          saveState(); render(); showToast(targetQuiz.status === "open" ? "测验已重新开放。" : "测验已结束。学生提交将停止。");
+          saveWithFeedback(targetQuiz.status === "open" ? "测验已重新开放。" : "测验已结束。学生提交将停止。"); render();
         } else if (action === "export-csv") {
           exportSummary();
         } else if (action === "reset") {
           if (!window.confirm("清除本机保存的课程演示数据，并恢复示例内容？此操作不能撤销。")) return;
-          state = createSeedState(); currentFilter = "all"; currentSearch = ""; saveState(); render(); showToast("演示数据已恢复为初始样例。");
+          state = createSeedState(); currentFilter = "all"; currentSearch = ""; saveWithFeedback("演示数据已恢复为初始样例。"); render();
         }
       }
       function exportSummary() {
         var rows = [["测验标题", "题目", "答卷数", "正确率", "选项", "选项人数", "占比", "正确选项", "状态"]];
         state.quizzes.forEach(function (quiz) {
           var total = quiz.responses.length;
-          var correct = total ? Math.round(quiz.responses.filter(function (response) { return response.option === quiz.correct; }).length / total * 100) : 0;
+          var correct = total ? Math.round(quiz.responses.filter(function (response) { return response.option === quiz.correct; }).length / total * 100) + "%" : "暂无作答";
           quiz.options.forEach(function (option, index) {
             var count = quiz.responses.filter(function (response) { return response.option === index; }).length;
-            rows.push([quiz.title, quiz.prompt, total, correct + "%", OPTION_LABELS[index] + ". " + option, count, (total ? Math.round(count / total * 100) : 0) + "%", OPTION_LABELS[quiz.correct], quiz.status === "open" ? "进行中" : "已结束"]);
+            rows.push([quiz.title, quiz.prompt, total, correct, OPTION_LABELS[index] + ". " + option, count, (total ? Math.round(count / total * 100) : 0) + "%", OPTION_LABELS[quiz.correct], quiz.status === "open" ? "进行中" : "已结束"]);
           });
         });
-        function csvCell(value) { return '"' + String(value).replace(/"/g, '""') + '"'; }
+        function csvCell(value) {
+          var text = String(value);
+          if (/^[\s\u0000-\u001f]*[=+\-@]/.test(text)) text = "'" + text;
+          return '"' + text.replace(/"/g, '""') + '"';
+        }
         var csv = "\ufeff" + rows.map(function (row) { return row.map(csvCell).join(","); }).join("\r\n");
         var blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
         var url = URL.createObjectURL(blob);
